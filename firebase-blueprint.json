@@ -1,0 +1,499 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado y tipo de cuenta (comprador o vendedor) de cada persona en Vínculo.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["comprador", "vendedor", "consultante", "constelador", "organizador"]
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "specialty": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "declaredTraining": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "yearsExperience": {
+          "type": "number"
+        },
+        "languages": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "websiteOrChannel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "city", "bio", "createdAt", "updatedAt"]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Tarjeta guardada tokenizada/enmascarada (solo últimos 4 dígitos y marca, nunca PAN completo ni CVV).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brand": {
+          "type": "string",
+          "enum": ["Visa", "Mastercard", "Amex", "Tarjeta"]
+        },
+        "last4": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "expMonth": {
+          "type": "number"
+        },
+        "expYear": {
+          "type": "number"
+        },
+        "holderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "brand", "last4", "expMonth", "expYear", "holderName", "isDefault", "createdAt", "updatedAt"]
+    },
+    "SavedListing": {
+      "title": "SavedListing",
+      "description": "Anuncio guardado por el usuario en su lista personal del Marketplace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "listingId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["offering", "retreat"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "priceEur": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "listingId", "kind", "title", "priceEur", "createdAt"]
+    },
+    "SellerSubscription": {
+      "title": "SellerSubscription",
+      "description": "Suscripción mensual de vendedor (29 €/mes) que habilita publicar eventos, gestionar tickets y plazas.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["vendedor_29"]
+        },
+        "priceEur": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["activa", "inactiva", "cancelada"]
+        },
+        "paymentMethodLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "stripeSessionId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "currentPeriodEnd": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "plan", "priceEur", "status", "paymentMethodLabel", "stripeSessionId", "currentPeriodEnd", "createdAt", "updatedAt"]
+    },
+    "Offering": {
+      "title": "Offering",
+      "description": "Convocatoria 1:1, taller o coaching publicada por un perfil vendedor activo en el Marketplace.",
+      "type": "object",
+      "properties": {
+        "facilitatorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "facilitatorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["constelacion-1a1", "acompanamiento", "supervision", "taller-grupal", "coaching", "meditacion"]
+        },
+        "modality": {
+          "type": "string",
+          "enum": ["Online", "Presencial", "Híbrido"]
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "durationMin": {
+          "type": "number"
+        },
+        "priceEur": {
+          "type": "number"
+        },
+        "nextSlot": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "declaredTraining": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "spotsTotal": {
+          "type": "number"
+        },
+        "spotsBooked": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["abierta", "pausada"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "facilitatorId",
+        "facilitatorName",
+        "title",
+        "category",
+        "modality",
+        "city",
+        "durationMin",
+        "priceEur",
+        "nextSlot",
+        "description",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Retreat": {
+      "title": "Retreat",
+      "description": "Evento grupal o retiro abierto publicado en el Marketplace por un vendedor con plan activo.",
+      "type": "object",
+      "properties": {
+        "organizerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organizerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "dateRange": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "spotsTotal": {
+          "type": "number"
+        },
+        "spotsBooked": {
+          "type": "number"
+        },
+        "priceEur": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "declaredTraining": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "status": {
+          "type": "string",
+          "enum": ["abierto", "completo", "cerrado"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "organizerId",
+        "organizerName",
+        "title",
+        "location",
+        "dateRange",
+        "spotsTotal",
+        "spotsBooked",
+        "priceEur",
+        "description",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Compra de entrada, reserva de plaza y recordatorio de agenda entre comprador y vendedor.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["offering", "retreat"]
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "clientId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "providerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "providerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "scheduledFor": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "intentionNote": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendiente", "confirmada", "cancelada"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unitPriceEur": {
+          "type": "number"
+        },
+        "totalPriceEur": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pagada", "pendiente_pago", "reembolsada"]
+        },
+        "paymentMethodLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ticketCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "reminderEnabled": {
+          "type": "boolean"
+        },
+        "reminderLead": {
+          "type": "string",
+          "enum": ["24h", "1h", "15m", "sin_recordatorio"]
+        },
+        "stripeSessionId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "kind",
+        "targetId",
+        "targetTitle",
+        "clientId",
+        "clientName",
+        "providerId",
+        "providerName",
+        "scheduledFor",
+        "intentionNote",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado y tipo de cuenta del usuario."
+    },
+    "/users/{userId}/paymentMethods/{cardId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Tarjetas guardadas del usuario (enmascaradas)."
+    },
+    "/users/{userId}/savedListings/{listingId}": {
+      "schema": { "$ref": "#/entities/SavedListing" },
+      "description": "Convocatorias y eventos guardados en el Marketplace."
+    },
+    "/subscriptions/{userId}": {
+      "schema": { "$ref": "#/entities/SellerSubscription" },
+      "description": "Suscripción mensual de vendedor de 29 €/mes."
+    },
+    "/offerings/{offeringId}": {
+      "schema": { "$ref": "#/entities/Offering" },
+      "description": "Sesiones 1:1, talleres y ofertas de coaching en el Marketplace."
+    },
+    "/retreats/{retreatId}": {
+      "schema": { "$ref": "#/entities/Retreat" },
+      "description": "Retiros y eventos grupales con control de plazas."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Compras de entradas, reservas y recordatorios de agenda."
+    }
+  }
+}

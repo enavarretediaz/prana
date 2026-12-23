@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('vinculo_theme');
+          if (t === 'light') {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.setAttribute('data-theme', 'light');
+          } else {
+            document.documentElement.classList.add('dark');
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>prana — Marketplace de sesiones 1:1, academias online y eventos presenciales</title>
+    <meta
+      name="description"
+      content="Marketplace en español de constelaciones, coaching 1:1, prácticas holísticas, academias online, eventos presenciales y mapa interactivo de actividades cerca de ti."
+    />
+    <meta name="theme-color" content="#050507" />
+    <meta
+      property="og:title"
+      content="prana — Marketplace de sesiones 1:1, academias online y eventos presenciales"
+    />
+    <meta
+      property="og:description"
+      content="Explora sesiones 1:1, talleres presenciales, retiros, academias online y actividades en el mapa interactivo de prana."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Lato:wght@400;700;900&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

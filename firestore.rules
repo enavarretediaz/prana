@@ -1,0 +1,421 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function hasActiveSellerSubscription() {
+      return exists(/databases/$(database)/documents/subscriptions/$(request.auth.uid))
+        && get(/databases/$(database)/documents/subscriptions/$(request.auth.uid)).data.status == 'activa';
+    }
+
+    // Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'city', 'bio', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'role', 'city', 'bio',
+          'photoUrl', 'specialty', 'declaredTraining', 'yearsExperience', 'languages', 'websiteOrChannel',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.role in ['comprador', 'vendedor', 'consultante', 'constelador', 'organizador']
+        && data.city is string && data.city.size() <= 80
+        && data.bio is string && data.bio.size() <= 400
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 120))
+        && (!('declaredTraining' in data) || (data.declaredTraining is string && data.declaredTraining.size() <= 200))
+        && (!('yearsExperience' in data) || (data.yearsExperience is number && data.yearsExperience >= 0 && data.yearsExperience <= 60))
+        && (!('languages' in data) || (data.languages is string && data.languages.size() <= 120))
+        && (!('websiteOrChannel' in data) || (data.websiteOrChannel is string && data.websiteOrChannel.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentMethod(data) {
+      return data.keys().hasAll(['ownerId', 'brand', 'last4', 'expMonth', 'expYear', 'holderName', 'isDefault', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'brand', 'last4', 'expMonth', 'expYear', 'holderName', 'isDefault', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.brand in ['Visa', 'Mastercard', 'Amex', 'Tarjeta']
+        && data.last4 is string && data.last4.size() == 4 && data.last4.matches('^[0-9]{4}$')
+        && data.expMonth is number && data.expMonth >= 1 && data.expMonth <= 12
+        && data.expYear is number && data.expYear >= 2025 && data.expYear <= 2045
+        && data.holderName is string && data.holderName.size() >= 2 && data.holderName.size() <= 80
+        && data.isDefault is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedListing(data) {
+      return data.keys().hasAll(['ownerId', 'listingId', 'kind', 'title', 'priceEur', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'listingId', 'kind', 'title', 'priceEur', 'createdAt'])
+        && isValidId(data.ownerId)
+        && isValidId(data.listingId)
+        && data.kind in ['offering', 'retreat']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.priceEur is number && data.priceEur >= 0 && data.priceEur <= 15000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubscription(data) {
+      return data.keys().hasAll([
+          'userId', 'plan', 'priceEur', 'status', 'paymentMethodLabel',
+          'stripeSessionId', 'currentPeriodEnd', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'plan', 'priceEur', 'status', 'paymentMethodLabel',
+          'stripeSessionId', 'currentPeriodEnd', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.plan == 'vendedor_29'
+        && data.priceEur == 29
+        && data.status in ['activa', 'inactiva', 'cancelada']
+        && data.paymentMethodLabel is string && data.paymentMethodLabel.size() >= 2 && data.paymentMethodLabel.size() <= 80
+        && data.stripeSessionId is string && data.stripeSessionId.size() <= 160
+        && data.currentPeriodEnd is string && data.currentPeriodEnd.size() >= 4 && data.currentPeriodEnd.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOffering(data) {
+      return data.keys().hasAll([
+          'facilitatorId', 'facilitatorName', 'title', 'category', 'modality',
+          'city', 'durationMin', 'priceEur', 'nextSlot', 'description',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'facilitatorId', 'facilitatorName', 'title', 'category', 'modality',
+          'city', 'durationMin', 'priceEur', 'nextSlot', 'description',
+          'status', 'topic', 'declaredTraining', 'spotsTotal', 'spotsBooked',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.facilitatorId)
+        && data.facilitatorName is string && data.facilitatorName.size() >= 2 && data.facilitatorName.size() <= 80
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 120
+        && data.category in ['constelacion-1a1', 'acompanamiento', 'supervision', 'taller-grupal', 'coaching', 'meditacion']
+        && data.modality in ['Online', 'Presencial', 'Híbrido']
+        && data.city is string && data.city.size() <= 80
+        && data.durationMin is number && data.durationMin >= 20 && data.durationMin <= 240
+        && data.priceEur is number && data.priceEur >= 0 && data.priceEur <= 5000
+        && data.nextSlot is string && data.nextSlot.size() >= 3 && data.nextSlot.size() <= 80
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 500
+        && (!('topic' in data) || (data.topic is string && data.topic.size() <= 80))
+        && (!('declaredTraining' in data) || (data.declaredTraining is string && data.declaredTraining.size() <= 180))
+        && (!('spotsTotal' in data) || (data.spotsTotal is number && data.spotsTotal >= 1 && data.spotsTotal <= 200))
+        && (!('spotsBooked' in data) || (data.spotsBooked is number && data.spotsBooked >= 0 && data.spotsBooked <= 200))
+        && data.status in ['abierta', 'pausada']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRetreat(data) {
+      return data.keys().hasAll([
+          'organizerId', 'organizerName', 'title', 'location', 'dateRange',
+          'spotsTotal', 'spotsBooked', 'priceEur', 'description',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'organizerId', 'organizerName', 'title', 'location', 'dateRange',
+          'spotsTotal', 'spotsBooked', 'priceEur', 'description',
+          'status', 'topic', 'declaredTraining', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.organizerId)
+        && data.organizerName is string && data.organizerName.size() >= 2 && data.organizerName.size() <= 80
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 120
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 100
+        && data.dateRange is string && data.dateRange.size() >= 4 && data.dateRange.size() <= 80
+        && data.spotsTotal is number && data.spotsTotal >= 2 && data.spotsTotal <= 200
+        && data.spotsBooked is number && data.spotsBooked >= 0 && data.spotsBooked <= data.spotsTotal
+        && data.priceEur is number && data.priceEur >= 0 && data.priceEur <= 15000
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 500
+        && (!('topic' in data) || (data.topic is string && data.topic.size() <= 80))
+        && (!('declaredTraining' in data) || (data.declaredTraining is string && data.declaredTraining.size() <= 180))
+        && data.status in ['abierto', 'completo', 'cerrado']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'kind', 'targetId', 'targetTitle', 'clientId', 'clientName',
+          'providerId', 'providerName', 'scheduledFor', 'intentionNote',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'kind', 'targetId', 'targetTitle', 'clientId', 'clientName',
+          'providerId', 'providerName', 'scheduledFor', 'intentionNote',
+          'status', 'quantity', 'unitPriceEur', 'totalPriceEur',
+          'paymentStatus', 'paymentMethodLabel', 'ticketCode',
+          'reminderEnabled', 'reminderLead', 'stripeSessionId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.kind in ['offering', 'retreat']
+        && isValidId(data.targetId)
+        && data.targetTitle is string && data.targetTitle.size() >= 3 && data.targetTitle.size() <= 140
+        && isValidId(data.clientId)
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 80
+        && isValidId(data.providerId)
+        && data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 80
+        && data.scheduledFor is string && data.scheduledFor.size() >= 3 && data.scheduledFor.size() <= 100
+        && data.intentionNote is string && data.intentionNote.size() <= 320
+        && data.status in ['pendiente', 'confirmada', 'cancelada']
+        && (!('quantity' in data) || (data.quantity is number && data.quantity >= 1 && data.quantity <= 20))
+        && (!('unitPriceEur' in data) || (data.unitPriceEur is number && data.unitPriceEur >= 0 && data.unitPriceEur <= 15000))
+        && (!('totalPriceEur' in data) || (data.totalPriceEur is number && data.totalPriceEur >= 0 && data.totalPriceEur <= 300000))
+        && (!('paymentStatus' in data) || data.paymentStatus in ['pagada', 'pendiente_pago', 'reembolsada'])
+        && (!('paymentMethodLabel' in data) || (data.paymentMethodLabel is string && data.paymentMethodLabel.size() <= 80))
+        && (!('ticketCode' in data) || (data.ticketCode is string && data.ticketCode.size() <= 40))
+        && (!('reminderEnabled' in data) || data.reminderEnabled is bool)
+        && (!('reminderLead' in data) || data.reminderLead in ['24h', '1h', '15m', 'sin_recordatorio'])
+        && (!('stripeSessionId' in data) || (data.stripeSessionId is string && data.stripeSessionId.size() <= 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Private User Profiles & Subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'city', 'bio',
+          'photoUrl', 'specialty', 'declaredTraining', 'yearsExperience', 'languages', 'websiteOrChannel',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /paymentMethods/{cardId} {
+        allow get: if isValidId(userId) && isValidId(cardId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(cardId)
+          && isValidPaymentMethod(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(cardId)
+          && isValidPaymentMethod(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().last4 == existing().last4
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isDefault', 'expMonth', 'expYear', 'holderName', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(cardId);
+      }
+
+      match /savedListings/{listingId} {
+        allow get: if isValidId(userId) && isValidId(listingId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(listingId)
+          && isValidSavedListing(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().listingId == listingId
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(listingId);
+      }
+    }
+
+    // Paid Seller Subscriptions (29 €/month)
+    match /subscriptions/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidSubscription(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidSubscription(incoming())
+        && incoming().userId == existing().userId
+        && incoming().plan == existing().plan
+        && incoming().priceEur == existing().priceEur
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentMethodLabel', 'stripeSessionId', 'currentPeriodEnd', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Marketplace Offerings (1:1 Sessions, Workshops, Coaching) - requires active 29 EUR seller subscription
+    match /offerings/{offeringId} {
+      allow get: if isValidId(offeringId)
+        && (existing().status == 'abierta' || (isSignedIn() && existing().facilitatorId == request.auth.uid));
+      allow list: if resource.data.status == 'abierta'
+        || (isSignedIn() && resource.data.facilitatorId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(offeringId)
+        && isValidOffering(incoming())
+        && incoming().facilitatorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && hasActiveSellerSubscription();
+      allow update: if isVerifiedUser()
+        && isValidId(offeringId)
+        && existing().facilitatorId == request.auth.uid
+        && isValidOffering(incoming())
+        && incoming().facilitatorId == existing().facilitatorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'facilitatorName', 'title', 'category', 'modality', 'city',
+          'durationMin', 'priceEur', 'nextSlot', 'description',
+          'topic', 'declaredTraining', 'spotsTotal', 'spotsBooked', 'status', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(offeringId)
+        && existing().facilitatorId == request.auth.uid;
+    }
+
+    // Open Retreats & Group Events - requires active 29 EUR seller subscription
+    match /retreats/{retreatId} {
+      allow get: if isValidId(retreatId)
+        && (existing().status == 'abierto' || (isSignedIn() && existing().organizerId == request.auth.uid));
+      allow list: if resource.data.status == 'abierto'
+        || (isSignedIn() && resource.data.organizerId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(retreatId)
+        && isValidRetreat(incoming())
+        && incoming().organizerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && hasActiveSellerSubscription();
+      allow update: if isVerifiedUser()
+        && isValidId(retreatId)
+        && existing().organizerId == request.auth.uid
+        && isValidRetreat(incoming())
+        && incoming().organizerId == existing().organizerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'organizerName', 'title', 'location', 'dateRange',
+          'spotsTotal', 'spotsBooked', 'priceEur', 'description',
+          'topic', 'declaredTraining', 'status', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(retreatId)
+        && existing().organizerId == request.auth.uid;
+    }
+
+    // Ticket Purchases, Bookings & Reminders
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn()
+        && isValidId(bookingId)
+        && (existing().clientId == request.auth.uid || existing().providerId == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.clientId == request.auth.uid || resource.data.providerId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().clientId == request.auth.uid
+        && (incoming().status == 'pendiente' || (incoming().status == 'confirmada' && incoming().paymentStatus == 'pagada'))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().kind == 'offering' && (
+            incoming().targetId.matches('^cat_.*')
+            || exists(/databases/$(database)/documents/offerings/$(incoming().targetId))
+          ))
+          || (incoming().kind == 'retreat' && (
+            incoming().targetId.matches('^cat_.*')
+            || exists(/databases/$(database)/documents/retreats/$(incoming().targetId))
+          ))
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && existing().status != 'cancelada'
+        && incoming().kind == existing().kind
+        && incoming().targetId == existing().targetId
+        && incoming().targetTitle == existing().targetTitle
+        && incoming().clientId == existing().clientId
+        && incoming().clientName == existing().clientName
+        && incoming().providerId == existing().providerId
+        && incoming().providerName == existing().providerName
+        && incoming().scheduledFor == existing().scheduledFor
+        && incoming().intentionNote == existing().intentionNote
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Client updates reminder preferences
+          (existing().clientId == request.auth.uid
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reminderEnabled', 'reminderLead', 'updatedAt']))
+          ||
+          // Action 2: Client cancels pending or confirmed booking
+          (existing().clientId == request.auth.uid
+            && incoming().status == 'cancelada'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']))
+          ||
+          // Action 3: Seller confirms or cancels pending booking
+          (existing().providerId == request.auth.uid
+            && existing().status == 'pendiente'
+            && incoming().status in ['confirmada', 'cancelada']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']))
+          ||
+          // Action 4: Seller cancels a confirmed booking
+          (existing().providerId == request.auth.uid
+            && existing().status == 'confirmada'
+            && incoming().status == 'cancelada'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+  }
+}
